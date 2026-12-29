@@ -35,6 +35,7 @@
 | Paseo | Hub | ④ | `hub.paseo.sh` 또는 자체 서버 |
 | Paseo | SSH, Connected hosts | ⑤ | 상대 데몬 주소 |
 | herdr | SSH, `--via` | ⑤ | 상대 서버 또는 지정한 명령 |
+| herdr | Tailscale 위의 SSH | ⑤ | 상대의 Tailscale 주소, SSH 포트 |
 | herdr | Herdr Cloud / P2P (미출시) | ①+② | `cloud.herdr.dev`, `relay-eu1.herdr.dev`, `relay-us1.herdr.dev` |
 
 ## 3. Orca
@@ -146,8 +147,30 @@ Orca는 VM을 제공하지 않는다. Vercel Sandbox, Fly, Modal, SSH 서버, �
 ## 5. herdr
 
 - **SSH**: 릴리스 버전의 기본 원격 방법이다. 시스템의 `ssh`를 실행하므로 herdr 회사 서버를 거치지 않는다.
+- **Tailscale 위의 SSH**: 아래 [herdr와 Tailscale](#herdr와-tailscale) 참고.
 - **`hc machine add --via`**: SSH 대신 쓸 연결 명령을 직접 지정한다. `wsl.exe`나 `fly ssh console` 등을 쓸 수 있고, 안전성은 지정한 명령에 달려 있다.
 - **Herdr Cloud / P2P**: `cloud.herdr.dev`에서 기기를 등록하고 기기끼리 QUIC(UDP)으로 직접 연결한다. 직접 연결이 안 되면 relay를 쓴다. 자체 relay도 지정할 수 있다. `herdr-core` main에만 있고 v0.1.23에는 없다.
+
+### herdr와 Tailscale
+
+herdr에는 Tailscale 전용 기능이 없다. 대신 SSH 주소 자리에 상대 PC의 Tailscale 주소를 넣어 함께 쓸 수 있다.
+
+```bash
+herdr --remote user@100.x.y.z                 # 터미널판
+hc machine add user@100.x.y.z --name mypc     # herdr-app (herdr-core)
+```
+
+| 도구 | Tailscale과의 관계 |
+|---|---|
+| Orca | 자기 포트(6768)를 열고, 페어링할 때 Tailscale 주소를 고를 수 있음 |
+| Paseo | 자기 포트(6767)를 Tailscale 주소로 여는 설정이 있고 Funnel 플러그인도 내장 |
+| herdr | 네트워크 포트를 열지 않음. SSH 접속이 Tailscale 위로 지나감 |
+
+- herdr는 이를 평범한 SSH 접속으로 다룬다. 접속받는 쪽에는 SSH 서버(또는 Tailscale SSH)가 켜져 있어야 한다.
+- 터미널판은 Tailscale SSH가 추가 인증을 요구하면 로그인 주소를 보여 준다.
+- 미출시 P2P 기능은 Tailscale 주소를 알아보고 우선 시도하지만 Tailscale이 필수는 아니다.
+- herdr를 설치했다고 Tailscale 경로가 생기지는 않는다. 다만 PC에 Tailscale과 SSH 서버가 함께 켜져 있으면 허용된 외부 기기가 SSH로 들어와 herdr 세션까지 조작할 수 있다. herdr 설정으로는 막을 수 없으므로 Tailscale이나 SSH 서버를 통제해야 한다.
+- 통신은 WireGuard와 SSH로 이중 암호화된다. 직접 연결이 안 되면 Tailscale 중계 서버(DERP)를 거치지만 그 서버는 내용을 볼 수 없다.
 
 ## 6. 사내 기준 위험도
 
@@ -155,7 +178,7 @@ Orca는 VM을 제공하지 않는다. Vercel Sandbox, Fly, Modal, SSH 서버, �
 |---|---|---|
 | 높음 | 웹훅, 커넥터, Hub, 아티팩트, 외부 VM | 회사 데이터를 외부 서버가 읽을 수 있음 |
 | 높음 | Cloudflare 터널, Tailscale Funnel | PC의 서비스가 인터넷에 공개됨 |
-| 중간 | relay | 내용은 암호화되지만 외부에서 사내 PC를 조작할 수 있음 |
+| 중간 | relay, Tailscale (herdr의 SSH 포함) | 내용은 암호화되지만 외부에서 사내 PC를 조작할 수 있음 |
 | 낮음 | 사내 LAN 직접 연결, 사내 서버로 SSH | 통신이 회사망 안에서 끝남 |
 
 자체 서버로 운영하는 relay나 Hub, 로컬 Docker VM은 위 표보다 위험이 낮아질 수 있으며 구성별로 따로 검토해야 한다.
@@ -181,5 +204,7 @@ Orca는 VM을 제공하지 않는다. Vercel Sandbox, Fly, Modal, SSH 서버, �
 
 **herdr**
 
+- [Tailscale SSH 인증 안내 처리](https://github.com/herdrdev/herdr/blob/fc0f99a5c54e40e60270c4f91c20ebaef03bb924/tests/remote_attach.rs#L13)
+- [P2P의 Tailscale 주소 우선 처리](https://github.com/herdrdev/herdr-core/blob/5102f7d2bb536746302cafc9976be6b1003f37a3/crates/herdr-core/src/network.rs#L645)
 - [SSH와 `--via`](https://github.com/herdrdev/herdr-core/blob/5102f7d2bb536746302cafc9976be6b1003f37a3/docs/machines.md)
 - [Herdr Cloud와 P2P](https://github.com/herdrdev/herdr-core/blob/5102f7d2bb536746302cafc9976be6b1003f37a3/crates/herdr-core/src/network.rs)

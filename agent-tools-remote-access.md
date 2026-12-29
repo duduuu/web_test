@@ -54,8 +54,11 @@
 | 경로 | 연결 방향 | 내용 노출 | 기본값 |
 |---|---|---|---|
 | SSH로 다른 컴퓨터 연결 | 아웃바운드 (상대 쪽은 sshd 인바운드) | 없음 | 등록할 때만 |
+| Tailscale 위의 SSH (전용 기능은 없음) | 아웃바운드 (상대 쪽은 Tailscale을 통한 sshd 인바운드) | 없음 | Tailscale과 SSH 서버를 켰을 때만 |
 | `hc machine add --via` (임의 명령) | 지정한 명령에 따름 | 명령에 따름 | 등록할 때만 |
 | Herdr Cloud / P2P (iroh) | UDP 전체 인터페이스 + relay | 없음 (종단간 암호화) | **미출시** |
+
+PC에 Tailscale과 SSH 서버가 함께 켜져 있으면 허용된 외부 기기가 herdr 세션까지 조작할 수 있다. herdr 설정으로는 막을 수 없다. 자세한 내용은 [연결 방식 설명](agent-tools-connection-methods.md#herdr와-tailscale)에 있다.
 
 P2P 기능은 `herdr-core` main에만 있고 최신 릴리스 v0.1.23에는 없다. 공식 보안 문서에도 아직 언급이 없으므로 업데이트할 때 다시 확인해야 한다. 이 기능은 네트워크에 가입해야 동작한다.
 
